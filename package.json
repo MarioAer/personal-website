@@ -17,7 +17,7 @@
     "@biomejs/biome": "2.6.8",
     "@playwright/test": "1.65.1",
     "@types/css-tree": "3.2.0",
-    "@types/node": "^24.19.2",
+    "@types/node": "^24.19.4",
     "acorn": "8.19.0",
     "css-tree": "3.2.1",
     "parse5": "8.1.1",
