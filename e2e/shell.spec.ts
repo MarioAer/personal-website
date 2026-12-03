@@ -269,20 +269,6 @@ test.describe('with a two-entry registry served from the network', () => {
     await page.waitForURL(`**/personal-website/${MOCK_ID}/`)
   })
 
-  test('previous from the first entry wraps to the default at the root', async ({ page }) => {
-    await serveTwoEntryRegistry(page)
-    await page.goto(`${MOCK_ID}/`)
-    await control(page, 'shell-prev').click()
-    await page.waitForURL((url) => url.pathname === '/personal-website/')
-  })
-
-  test('the arrows link the neighbours', async ({ page }) => {
-    await serveTwoEntryRegistry(page)
-    await page.goto(`${MOCK_ID}/`)
-    await expect(control(page, 'shell-prev')).toHaveAttribute('href', /\/personal-website\/$/)
-    await expect(control(page, 'shell-next')).toHaveAttribute('href', /\/personal-website\/$/)
-  })
-
   test('the colophon marks a variant built from an older specification', async ({ page }) => {
     await serveTwoEntryRegistry(page, { specVersion: '2026-09-01' })
     await page.goto(`${defaultEntry.id}/`)
@@ -290,6 +276,40 @@ test.describe('with a two-entry registry served from the network', () => {
     await expect(control(page, 'shell-colophon')).toContainText('older specification')
     await expect(control(page, 'shell-spec')).toHaveAttribute('href', specUrl('2026-09-01'))
   })
+})
+
+// The mock id has no page of its own (it is served the 404 page), so stepping away from the first
+// entry needs a real variant there: the registry is served as [otherEntry, defaultEntry].
+test.describe('with a real non-default variant listed first', () => {
+  async function serveOtherFirst(page: Page, other: Variant): Promise<void> {
+    const body = JSON.stringify({
+      default: defaultEntry.id,
+      variants: [other, defaultEntry],
+      contact: registry.contact,
+      repository: registry.repository,
+      specVersion: siteSpecVersion,
+    })
+    await page.route('**/variants.json', (route) => route.fulfill({ status: 200, contentType: 'application/json', body }))
+  }
+
+  test('previous from the first entry wraps to the default at the root', async ({ page }) => {
+    test.skip(!otherEntry, 'the registry holds a single variant')
+    if (!otherEntry) return // unreachable: test.skip above has already ended the test
+    await serveOtherFirst(page, otherEntry)
+    await page.goto(`${otherEntry.id}/`)
+    await control(page, 'shell-prev').click()
+    await page.waitForURL((url) => url.pathname === '/personal-website/')
+  })
+
+  test('the arrows link the neighbours', async ({ page }) => {
+    test.skip(!otherEntry, 'the registry holds a single variant')
+    if (!otherEntry) return // unreachable: test.skip above has already ended the test
+    await serveOtherFirst(page, otherEntry)
+    await page.goto(`${otherEntry.id}/`)
+    await expect(control(page, 'shell-prev')).toHaveAttribute('href', /\/personal-website\/$/)
+    await expect(control(page, 'shell-next')).toHaveAttribute('href', /\/personal-website\/$/)
+  })
+
 })
 
 test('with one entry both arrows link the page itself', async ({ page }) => {
