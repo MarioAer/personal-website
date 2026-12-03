@@ -64,12 +64,15 @@ async function serveOneEntryRegistry(page: Page): Promise<void> {
 
 const option = (page: Page, label: string) => control(page, 'shell-option').filter({ hasText: label })
 const currentOption = (page: Page) => shell(page).locator('[data-testid="shell-option"][aria-current="page"]')
-/** Below 480 px View spec and Legal sit in the More menu; opens it when it is shown. */
+/** Below 720 px View spec and Legal sit in the More menu; opens it when it is shown. */
 async function revealLinks(page: Page): Promise<void> {
   if (await control(page, 'shell-more').isVisible()) await control(page, 'shell-more').click()
 }
 
-const narrow = (page: Page): boolean => (page.viewportSize()?.width ?? Number.POSITIVE_INFINITY) < 480
+// The width below which the bar switches to its compact layout; shell.js uses the same value.
+const COMPACT_WIDTH = 720
+
+const narrow = (page: Page): boolean => (page.viewportSize()?.width ?? Number.POSITIVE_INFINITY) < COMPACT_WIDTH
 
 const pathOf = (id: string): string => (id === registry.default ? '/personal-website/' : `/personal-website/${id}/`)
 
@@ -417,8 +420,8 @@ test('a long model label stays inside the viewport', async ({ page }) => {
   await expectInsideViewport(page, ['shell-legal', 'shell-spec'])
 })
 
-test('below 480 px Legal and View spec sit in the More menu and LinkedIn and GitHub stay on the bar', async ({ page }) => {
-  test.skip(!narrow(page), 'the More menu exists below 480 px only')
+test('below 720 px Legal and View spec sit in the More menu and LinkedIn and GitHub stay on the bar', async ({ page }) => {
+  test.skip(!narrow(page), 'the More menu exists below 720 px only')
   await page.goto('./')
   await expect(control(page, 'shell-linkedin')).toBeVisible()
   await expect(control(page, 'shell-github')).toBeVisible()
@@ -429,8 +432,8 @@ test('below 480 px Legal and View spec sit in the More menu and LinkedIn and Git
   await expect(control(page, 'shell-spec')).toBeVisible()
 })
 
-test('from 480 px Legal and View spec are on the bar and there is no More button', async ({ page }) => {
-  test.skip(narrow(page), 'the More menu exists below 480 px only')
+test('from 720 px Legal and View spec are on the bar and there is no More button', async ({ page }) => {
+  test.skip(narrow(page), 'the More menu exists below 720 px only')
   await page.goto('./')
   await expect(control(page, 'shell-legal')).toBeVisible()
   await expect(control(page, 'shell-spec')).toBeVisible()
@@ -438,7 +441,7 @@ test('from 480 px Legal and View spec are on the bar and there is no More button
 })
 
 test('the More menu closes on Escape', async ({ page }) => {
-  test.skip(!narrow(page), 'the More menu exists below 480 px only')
+  test.skip(!narrow(page), 'the More menu exists below 720 px only')
   await page.goto('./')
   await control(page, 'shell-more').click()
   await expect(control(page, 'shell-legal')).toBeVisible()
@@ -449,12 +452,58 @@ test('the More menu closes on Escape', async ({ page }) => {
 })
 
 test('the More menu closes on a click outside the bar', async ({ page }) => {
-  test.skip(!narrow(page), 'the More menu exists below 480 px only')
+  test.skip(!narrow(page), 'the More menu exists below 720 px only')
   await page.goto('./')
   await control(page, 'shell-more').click()
   await expect(control(page, 'shell-legal')).toBeVisible()
   await page.mouse.click(10, 500)
   await expect(control(page, 'shell-legal')).toBeHidden()
+})
+
+const overlaps = (a: Box, b: Box): boolean =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+
+type Box = { x: number, y: number, width: number, height: number }
+
+for (const width of [481, 600, 719, 720, 760]) {
+  test(`at ${width} px the bar controls do not overlap and the model name shows`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.addInitScript(() => window.localStorage.setItem('shell-hint', 'seen'))
+    await page.goto('./')
+    await expect(control(page, 'shell-picker')).toBeVisible()
+    const ids = ['shell-prev', 'shell-picker', 'shell-next', 'shell-theme', 'shell-more', 'shell-legal', 'shell-spec', 'shell-linkedin', 'shell-github']
+    const boxes: [string, Box][] = []
+    const name = await shell(page).locator('.name').boundingBox()
+    if (name && name.width > 0) boxes.push(['site name', name])
+    for (const id of ids) {
+      if (!(await control(page, id).isVisible())) continue
+      const box = await control(page, id).boundingBox()
+      if (box) boxes.push([id, box])
+    }
+    for (const [i, [a, boxA]] of boxes.entries()) {
+      for (const [b, boxB] of boxes.slice(i + 1)) expect(overlaps(boxA, boxB), `${a} overlaps ${b}`).toBe(false)
+    }
+    await expectInsideViewport(page, boxes.map(([id]) => id).filter((id) => id !== 'site name'))
+    const label = await shell(page).locator('.current').boundingBox()
+    expect(label?.width ?? 0, 'the model name is visible').toBeGreaterThan(40)
+  })
+}
+
+test('opening the list focuses the current model, not the first', async ({ page }) => {
+  await serveTwoEntryRegistry(page)
+  await page.goto(`${defaultEntry.id}/`)
+  await control(page, 'shell-picker').click()
+  await expect(currentOption(page)).toBeFocused()
+})
+
+test('Alt+ArrowRight on the capsule does not switch models', async ({ page }) => {
+  await serveTwoEntryRegistry(page)
+  await page.goto(`${defaultEntry.id}/`)
+  await control(page, 'shell-picker').focus()
+  const before = page.url()
+  await page.keyboard.press('Alt+ArrowRight')
+  await page.waitForTimeout(500)
+  expect(page.url()).toBe(before)
 })
 
 test('the 404 page carries the bar', async ({ page }) => {

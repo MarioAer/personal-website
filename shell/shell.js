@@ -71,7 +71,7 @@ const STYLE = `
 a, button { font: inherit; color: inherit; }
 .start { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
 .end { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; }
-.name { font-weight: 600; text-decoration: none; white-space: nowrap; }
+.name { font-weight: 600; text-decoration: none; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .group { display: flex; align-items: center; gap: 0.4rem; }
 button, .link { background: transparent; border: 1px solid var(--bar-rule); border-radius: 6px;
   padding: 0.3rem 0.5rem; cursor: pointer; text-decoration: none; }
@@ -120,7 +120,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline
 .links { display: flex; align-items: center; gap: 0.4rem; }
 @media (max-width: 860px) { .colophon { display: none; } }
 .narrow { display: none; }
-@media (max-width: 480px) {
+/* Compact layout below 720 px: the full right-hand group and the capsule do not fit beside the site name. */
+@media (max-width: 719.98px) {
   .bar { display: flex; gap: 0.4rem; padding: 0 0.5rem; }
   .start { display: none; }
   .switcher { position: static; flex: 1 1 auto; }
@@ -218,7 +219,7 @@ function mount() {
     host.dataset.theme = next
   })
 
-  // Below 480 px View spec and Legal sit in a menu; it works without the registry, so it is wired here.
+  // Below 720 px View spec and Legal sit in a menu; it works without the registry, so it is wired here.
   const more = /** @type {HTMLElement} */ (root.querySelector('.more'))
   const moreToggle = /** @type {HTMLButtonElement} */ (root.querySelector('[data-testid="shell-more"]'))
   /** @param {boolean} open */
@@ -305,7 +306,7 @@ async function loadRegistry(root) {
 const colophonText = (entry, stale) =>
   `Built with ${entry.label}, ${entry.generatedAt}, spec ${entry.specVersion}${stale ? ' (older specification)' : ''}`
 
-// Every label so far starts with the vendor; below 480 px the picker hides it so the model name fits.
+// Every label so far starts with the vendor; below 720 px the picker hides it so the model name fits.
 const VENDOR_PREFIX = 'Claude '
 
 /**
@@ -436,7 +437,7 @@ function renderSwitcher(root, registry) {
     const open = list.hidden === true
     if (open) markHintSeen()
     setListOpen(root, open)
-    if (open) /** @type {HTMLElement | null} */ (list.querySelector('[aria-current="page"], a'))?.focus()
+    if (open) /** @type {HTMLElement | null} */ (list.querySelector('[aria-current="page"]') ?? list.querySelector('a'))?.focus()
   })
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || list.hidden) return
@@ -448,6 +449,7 @@ function renderSwitcher(root, registry) {
   })
   const capsule = /** @type {HTMLElement} */ (switcher.querySelector('.capsule'))
   capsule.addEventListener('keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const link = event.key === 'ArrowLeft' ? prevLink : event.key === 'ArrowRight' ? nextLink : null
     if (!link?.isConnected || !link.href) return
     event.preventDefault()

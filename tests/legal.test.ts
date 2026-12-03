@@ -266,4 +266,5 @@ test('the privacy section names both values kept in local storage', () => {
   const privacy = sectionText(page(), 'privacy') ?? ''
   assert.ok(privacy.includes('your choice (light or dark) is saved'), 'the theme choice is named')
   assert.ok(privacy.includes('that you have seen the hint'), 'the hint flag is named')
+  assert.ok(privacy.includes('use the model switcher'), 'opening the list counts as using the switcher')
 })
