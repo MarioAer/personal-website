@@ -53,37 +53,73 @@ const BAR_HEIGHT_PX = 56
 
 const STYLE = `
 :host { all: initial; }
-.bar { position: fixed; inset: 0 0 auto 0; z-index: 2147483000; display: flex; align-items: center; gap: 0.75rem;
+.bar { position: fixed; inset: 0 0 auto 0; z-index: 2147483000; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.75rem;
   height: ${BAR_HEIGHT_PX}px; padding: 0 1rem; box-sizing: border-box; background: var(--bar-bg); color: var(--bar-fg);
   border-bottom: 1px solid var(--bar-rule); font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, sans-serif; }
-:host { --bar-bg: #fbfaf8; --bar-fg: #1b1b1a; --bar-rule: #e2e0da; --bar-muted: #5d5d58; }
-:host([data-theme="dark"]) { --bar-bg: #14140f; --bar-fg: #eceadf; --bar-rule: #2d2d26; --bar-muted: #a3a099; }
-a, button, select { font: inherit; color: inherit; }
+:host { --bar-bg: #fbfaf8; --bar-fg: #1b1b1a; --bar-rule: #e2e0da; --bar-strong: #cfccc4; --bar-hover: #efede7; --bar-muted: #5d5d58; }
+:host([data-theme="dark"]) { --bar-bg: #14140f; --bar-fg: #eceadf; --bar-rule: #2d2d26; --bar-strong: #45443b; --bar-hover: #23231d; --bar-muted: #a3a099; }
+[hidden] { display: none !important; }
+a, button { font: inherit; color: inherit; }
+.start { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.end { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem; }
 .name { font-weight: 600; text-decoration: none; white-space: nowrap; }
-.spacer { flex: 1 1 auto; }
 .group { display: flex; align-items: center; gap: 0.4rem; }
-.label { color: var(--bar-muted); white-space: nowrap; }
-select, button, .link { background: transparent; border: 1px solid var(--bar-rule); border-radius: 6px;
+button, .link { background: transparent; border: 1px solid var(--bar-rule); border-radius: 6px;
   padding: 0.3rem 0.5rem; cursor: pointer; text-decoration: none; }
-button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .colophon { color: var(--bar-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22rem; }
 .stale { color: #b4441f; }
-@media (max-width: 860px) { .label, .colophon { display: none; } }
+:host([data-theme="dark"]) .stale { color: #f08a5d; }
+.switcher { grid-column: 2; position: relative; display: flex; justify-content: center; min-width: 0; }
+.capsule { display: flex; align-items: stretch; height: 38px; max-width: 100%; min-width: 0; box-sizing: border-box;
+  border: 1px solid var(--bar-strong); border-radius: 999px; overflow: hidden; background: var(--bar-bg); }
+.capsule a, .capsule button { display: flex; align-items: center; justify-content: center; border: 0; border-radius: 0; padding: 0;
+  background: transparent; text-decoration: none; cursor: pointer; transition: background-color 0.15s; }
+.capsule a:hover, .capsule button:hover, .capsule [aria-expanded="true"] { background: var(--bar-hover); }
+.capsule :focus-visible { outline-offset: -3px; }
+.step { width: 40px; flex: none; }
+.picker { gap: 0.5rem; min-width: 0; padding: 0 0.9rem !important; font-weight: 600;
+  border-left: 1px solid var(--bar-rule) !important; border-right: 1px solid var(--bar-rule) !important; }
+.current { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16rem; }
+.list { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); min-width: 16rem; max-width: calc(100vw - 1rem);
+  max-height: calc(100vh - 72px); overflow: auto; box-sizing: border-box; padding: 6px; border-radius: 12px;
+  background: var(--bar-bg); border: 1px solid var(--bar-rule); box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.08); }
+.list-colophon { margin: 0 0 4px; padding: 6px 10px 8px; font-size: 12px; color: var(--bar-muted); border-bottom: 1px solid var(--bar-rule); }
+.list ul { list-style: none; margin: 0; padding: 0; }
+.list a { display: grid; grid-template-columns: 16px 1fr; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px;
+  text-decoration: none; white-space: nowrap; }
+.list a:hover { background: var(--bar-hover); }
+.list a[aria-current="page"] { font-weight: 600; }
+.list a:focus-visible { outline-offset: -2px; }
+@media (max-width: 860px) { .colophon { display: none; } }
 .narrow { display: none; }
 @media (max-width: 480px) {
-  .name { display: none; }
-  .bar { gap: 0.4rem; padding: 0 0.5rem; }
-  .registry { flex: 0 1 auto; min-width: 0; }
-  select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+  .bar { display: flex; gap: 0.4rem; padding: 0 0.5rem; }
+  .start { display: none; }
+  .switcher { position: static; flex: 1 1 auto; }
+  .list { left: 0.5rem; right: 0.5rem; top: 52px; transform: none; min-width: 0; max-width: none; }
+  .current { max-width: none; }
+  .end { gap: 0.25rem; }
   .wide { display: none; }
   .narrow { display: inline; }
 }
 svg { display: block; width: 18px; height: 18px; fill: currentColor; }
+svg.stroke { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.picker svg { width: 12px; height: 12px; }
+.list svg { width: 14px; height: 14px; }
 `.trim()
 
 const ICONS = {
   linkedin: '<path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3V9Zm7 0h3.8v1.7h.05c.53-1 1.82-2.05 3.75-2.05 4 0 4.4 2.5 4.4 5.8V21h-4v-5.6c0-1.3-.02-3-1.9-3-1.9 0-2.2 1.4-2.2 2.9V21h-4V9Z"/>',
   github: '<path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48l-.01-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.1.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.86l-.01 2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/>',
+}
+
+/** Drawn stroke icons for the capsule; decorative, the controls carry their own names. */
+const GLYPHS = {
+  previous: '<svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>',
+  next: '<svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>',
+  open: '<svg class="stroke" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>',
+  check: '<svg class="stroke" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>',
 }
 
 /**
@@ -101,17 +137,27 @@ function mount() {
   const root = host.attachShadow({ mode: 'open' })
   root.innerHTML = `<style>${STYLE}</style>
 <nav class="bar" aria-label="Site">
-  <a class="name" href="${BASE.pathname}">Mario Erazo</a>
-  <span class="colophon" data-testid="shell-colophon"></span>
-  <span class="spacer"></span>
-  <span class="group registry" hidden>
-    <label class="label" for="variant-select">Built with</label>
-    <select id="variant-select" data-testid="shell-select"></select>
+  <span class="start">
+    <a class="name" href="${BASE.pathname}">Mario Erazo</a>
+    <span class="colophon" data-testid="shell-colophon"></span>
   </span>
+  <span class="switcher" data-testid="shell-capsule" hidden>
+    <span class="capsule">
+      <a class="step" data-testid="shell-prev">${GLYPHS.previous}</a>
+      <button type="button" class="picker" data-testid="shell-picker" aria-expanded="false" aria-controls="shell-list" title="Choose another model"><span class="current">Select a version</span>${GLYPHS.open}</button>
+      <a class="step" data-testid="shell-next">${GLYPHS.next}</a>
+    </span>
+    <div class="list" id="shell-list" data-testid="shell-list" hidden>
+      <p class="list-colophon" data-testid="shell-list-colophon" hidden></p>
+      <ul></ul>
+    </div>
+  </span>
+  <span class="end">
   <button type="button" data-testid="shell-theme" aria-label="Switch colour theme"><span class="wide">Theme</span><span class="narrow" aria-hidden="true">◐</span></button>
   <a class="link" data-testid="shell-legal" href="${BASE.pathname}legal.html" aria-label="Legal notice and privacy">Legal</a>
   <a class="link" data-testid="shell-spec" hidden>View spec</a>
   <span class="group contact"></span>
+  </span>
 </nav>`
 
   document.body.prepend(host)
@@ -167,9 +213,13 @@ async function loadRegistry(root) {
   const entry = registry.variants.find((variant) => variant.id === VARIANT_ID)
   if (entry) {
     const stale = entry.specVersion !== registry.specVersion
-    const colophon = /** @type {HTMLElement} */ (root.querySelector('[data-testid="shell-colophon"]'))
-    colophon.textContent = `Built with ${entry.label}, ${entry.generatedAt}, spec ${entry.specVersion}${stale ? ' (older specification)' : ''}`
-    if (stale) colophon.classList.add('stale')
+    const text = colophonText(entry, stale)
+    for (const id of ['shell-colophon', 'shell-list-colophon']) {
+      const colophon = /** @type {HTMLElement} */ (root.querySelector(`[data-testid="${id}"]`))
+      colophon.textContent = text
+      colophon.hidden = false
+      if (stale) colophon.classList.add('stale')
+    }
   }
 
   // Each variant links the specification version it was built from; other pages link the current one.
@@ -180,36 +230,124 @@ async function loadRegistry(root) {
     specLink.hidden = false
   }
 
-  const select = /** @type {HTMLSelectElement} */ (root.querySelector('[data-testid="shell-select"]'))
-  if (!VARIANT_ID) {
-    // The 404 page is not a variant, so no option below matches
-    // VARIANT_ID. Without this placeholder the browser would select the first variant by default,
-    // misreporting it as the current page.
-    const placeholder = document.createElement('option')
-    placeholder.value = ''
-    placeholder.textContent = 'Select a version'
-    placeholder.disabled = true
-    placeholder.selected = true
-    select.append(placeholder)
+  renderSwitcher(root, registry)
+}
+
+/**
+ * @param {RegistryVariant} entry
+ * @param {boolean} stale
+ * @returns {string}
+ */
+const colophonText = (entry, stale) =>
+  `Built with ${entry.label}, ${entry.generatedAt}, spec ${entry.specVersion}${stale ? ' (older specification)' : ''}`
+
+/**
+ * Where a variant is served: the default at the site base, every other one under its id.
+ * @param {string} id
+ * @param {ShellRegistry} registry
+ * @returns {URL}
+ */
+const variantUrl = (id, registry) => (id === registry.default ? BASE : new URL(`${id}/`, BASE))
+
+/**
+ * The entries before and after `id` in registry order, wrapping at both ends; null when `id` is not registered.
+ * @param {ShellRegistry} registry
+ * @param {string} id
+ * @returns {{ prev: RegistryVariant, next: RegistryVariant } | null}
+ */
+function neighbours(registry, id) {
+  const index = registry.variants.findIndex((variant) => variant.id === id)
+  if (index === -1) return null
+  const count = registry.variants.length
+  const prev = registry.variants[(index - 1 + count) % count]
+  const next = registry.variants[(index + 1) % count]
+  return prev && next ? { prev, next } : null
+}
+
+/**
+ * @param {ShadowRoot} root
+ * @param {boolean} open
+ */
+function setListOpen(root, open) {
+  const list = /** @type {HTMLElement} */ (root.querySelector('[data-testid="shell-list"]'))
+  const picker = /** @type {HTMLButtonElement} */ (root.querySelector('[data-testid="shell-picker"]'))
+  list.hidden = !open
+  picker.setAttribute('aria-expanded', String(open))
+}
+
+/**
+ * Fills the capsule (previous, current, next) and the list of every model, then shows it.
+ * @param {ShadowRoot} root
+ * @param {ShellRegistry} registry
+ */
+function renderSwitcher(root, registry) {
+  const switcher = /** @type {HTMLElement} */ (root.querySelector('[data-testid="shell-capsule"]'))
+  const picker = /** @type {HTMLButtonElement} */ (root.querySelector('[data-testid="shell-picker"]'))
+  const list = /** @type {HTMLElement} */ (root.querySelector('[data-testid="shell-list"]'))
+  const items = /** @type {HTMLUListElement} */ (list.querySelector('ul'))
+  const prevLink = /** @type {HTMLAnchorElement} */ (root.querySelector('[data-testid="shell-prev"]'))
+  const nextLink = /** @type {HTMLAnchorElement} */ (root.querySelector('[data-testid="shell-next"]'))
+
+  const around = neighbours(registry, VARIANT_ID)
+  const current = registry.variants.find((variant) => variant.id === VARIANT_ID)
+  if (around && current) {
+    /** @type {[HTMLAnchorElement, string, RegistryVariant][]} */
+    const steps = [[prevLink, 'Previous', around.prev], [nextLink, 'Next', around.next]]
+    for (const [link, word, target] of steps) {
+      link.href = variantUrl(target.id, registry).href
+      link.setAttribute('aria-label', `${word} model: ${target.label}`)
+      link.title = `${word}: ${target.label}`
+    }
+    /** @type {HTMLElement} */ (picker.querySelector('.current')).textContent = current.label
+  } else {
+    // A page that is not a variant (the 404 page) has no neighbours; the picker keeps its placeholder.
+    prevLink.remove()
+    nextLink.remove()
   }
+
   for (const variant of registry.variants) {
-    const option = document.createElement('option')
-    option.value = variant.id
-    option.textContent = variant.label
-    option.selected = variant.id === VARIANT_ID
-    select.append(option)
+    const link = document.createElement('a')
+    link.dataset.testid = 'shell-option'
+    link.href = variantUrl(variant.id, registry).href
+    const mark = document.createElement('span')
+    if (variant.id === VARIANT_ID) {
+      link.setAttribute('aria-current', 'page')
+      mark.innerHTML = GLYPHS.check
+    }
+    const label = document.createElement('span')
+    label.textContent = variant.label
+    link.append(mark, label)
+    const item = document.createElement('li')
+    item.append(link)
+    items.append(item)
   }
-  select.addEventListener('change', () => {
-    const target = select.value === registry.default ? BASE : new URL(`${select.value}/`, BASE)
-    window.location.assign(target)
+
+  picker.addEventListener('click', () => {
+    const open = list.hidden === true
+    setListOpen(root, open)
+    if (open) /** @type {HTMLElement | null} */ (list.querySelector('[aria-current="page"], a'))?.focus()
   })
-  const registryGroup = /** @type {HTMLElement} */ (root.querySelector('.registry'))
-  registryGroup.hidden = false
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || list.hidden) return
+    setListOpen(root, false)
+    picker.focus()
+  })
+  document.addEventListener('click', (event) => {
+    if (!list.hidden && !event.composedPath().includes(switcher)) setListOpen(root, false)
+  })
+  const capsule = /** @type {HTMLElement} */ (switcher.querySelector('.capsule'))
+  capsule.addEventListener('keydown', (event) => {
+    const link = event.key === 'ArrowLeft' ? prevLink : event.key === 'ArrowRight' ? nextLink : null
+    if (!link?.isConnected || !link.href) return
+    event.preventDefault()
+    window.location.assign(link.href)
+  })
+  switcher.hidden = false
 }
 
 const { root } = mount()
 loadRegistry(root).catch(() => {
-  root.querySelector('.registry')?.remove()
+  root.querySelector('[data-testid="shell-capsule"]')?.remove()
   root.querySelector('[data-testid="shell-spec"]')?.remove()
   const contact = /** @type {Element} */ (root.querySelector('.contact'))
   if (contact.children.length === 0) {

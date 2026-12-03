@@ -51,34 +51,92 @@ async function serveTwoEntryRegistry(page: Page, defaultOverrides: Partial<Varia
   await page.route('**/variants.json', (route) => route.fulfill({ status: 200, contentType: 'application/json', body }))
 }
 
+async function serveOneEntryRegistry(page: Page): Promise<void> {
+  const body = JSON.stringify({
+    default: defaultEntry.id,
+    variants: [defaultEntry],
+    contact: registry.contact,
+    repository: registry.repository,
+    specVersion: siteSpecVersion,
+  })
+  await page.route('**/variants.json', (route) => route.fulfill({ status: 200, contentType: 'application/json', body }))
+}
+
+const option = (page: Page, label: string) => control(page, 'shell-option').filter({ hasText: label })
+const currentOption = (page: Page) => shell(page).locator('[data-testid="shell-option"][aria-current="page"]')
+const pathOf = (id: string): string => (id === registry.default ? '/personal-website/' : `/personal-website/${id}/`)
+
 test('the bar appears on the default variant', async ({ page }) => {
   await page.goto('./')
-  await expect(control(page, 'shell-select')).toBeVisible()
+  await expect(control(page, 'shell-picker')).toBeVisible()
+  await expect(control(page, 'shell-prev')).toBeVisible()
+  await expect(control(page, 'shell-next')).toBeVisible()
   await expect(control(page, 'shell-theme')).toBeVisible()
-  await expect(control(page, 'shell-spec')).toBeVisible()
 })
 
-test('the selector shows the current variant and lists every entry', async ({ page }) => {
+test('the picker names the current variant and lists every entry', async ({ page }) => {
   await page.goto(`${defaultEntry.id}/`)
-  await expect(control(page, 'shell-select')).toHaveValue(defaultEntry.id)
-  await expect(control(page, 'shell-select').locator('option')).toHaveCount(registry.variants.length)
+  await expect(control(page, 'shell-picker')).toContainText(defaultEntry.label)
+  await control(page, 'shell-picker').click()
+  await expect(control(page, 'shell-picker')).toHaveAttribute('aria-expanded', 'true')
+  await expect(control(page, 'shell-option')).toHaveCount(registry.variants.length)
+  await expect(currentOption(page)).toHaveText(defaultEntry.label)
 })
 
-test('choosing a variant navigates to its path', async ({ page }) => {
+test('choosing a variant from the list navigates to its path', async ({ page }) => {
   test.skip(!otherEntry, 'the registry holds a single variant')
   if (!otherEntry) return // unreachable: test.skip above has already ended the test
   await page.goto('./')
-  await control(page, 'shell-select').selectOption(otherEntry.id)
+  await control(page, 'shell-picker').click()
+  await option(page, otherEntry.label).click()
   await page.waitForURL(`**/personal-website/${otherEntry.id}/`)
   await expect(page.locator('meta[name="variant"]')).toHaveAttribute('content', otherEntry.id)
 })
 
-test('choosing the default variant navigates to the site root', async ({ page }) => {
+test('choosing the default variant from the list navigates to the site root', async ({ page }) => {
   test.skip(!otherEntry, 'the registry holds a single variant')
   if (!otherEntry) return // unreachable: test.skip above has already ended the test
   await page.goto(`${otherEntry.id}/`)
-  await control(page, 'shell-select').selectOption(registry.default)
+  await control(page, 'shell-picker').click()
+  await option(page, defaultEntry.label).click()
   await page.waitForURL((url) => url.pathname === '/personal-website/')
+})
+
+test('the list closes on Escape and returns focus to the picker', async ({ page }) => {
+  await page.goto('./')
+  await control(page, 'shell-picker').click()
+  await expect(control(page, 'shell-list')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(control(page, 'shell-picker')).toHaveAttribute('aria-expanded', 'false')
+  await expect(control(page, 'shell-list')).toBeHidden()
+  await expect(control(page, 'shell-picker')).toBeFocused()
+})
+
+test('the list closes on a click outside the bar', async ({ page }) => {
+  await page.goto('./')
+  await control(page, 'shell-picker').click()
+  await expect(control(page, 'shell-list')).toBeVisible()
+  await page.mouse.click(10, 500)
+  await expect(control(page, 'shell-picker')).toHaveAttribute('aria-expanded', 'false')
+  await expect(control(page, 'shell-list')).toBeHidden()
+})
+
+test('the list header carries the colophon', async ({ page }) => {
+  await page.goto('./')
+  await control(page, 'shell-picker').click()
+  await expect(control(page, 'shell-list-colophon')).toContainText(defaultEntry.label)
+  await expect(control(page, 'shell-list-colophon')).toContainText(defaultEntry.generatedAt)
+})
+
+test('ArrowRight on the capsule goes to the next variant', async ({ page }) => {
+  test.skip(!otherEntry, 'the registry holds a single variant')
+  const index = registry.variants.findIndex((variant) => variant.id === registry.default)
+  const next = registry.variants[(index + 1) % registry.variants.length]
+  if (!next) throw new Error('the registry has no next entry')
+  await page.goto('./')
+  await control(page, 'shell-picker').focus()
+  await page.keyboard.press('ArrowRight')
+  await page.waitForURL((url) => url.pathname === pathOf(next.id))
 })
 
 test('the default variant is also served under its own id', async ({ page }) => {
@@ -146,12 +204,13 @@ test('the specification link on a page that is not a variant opens the current v
 
 // The 404 page is not a variant, so no registered option matches it. Without a placeholder, the
 // browser would select the first registered variant and misreport it as current.
-test('the 404 page selector shows the placeholder, not a variant label', async ({ page }) => {
+test('the 404 page picker reads "Select a version" and has no arrows', async ({ page }) => {
   await page.goto('no-such-page')
-  const select = control(page, 'shell-select')
-  const selected = select.locator('option:checked')
-  await expect(selected).toHaveText('Select a version')
-  await expect(selected).toBeDisabled()
+  await expect(control(page, 'shell-picker')).toHaveText('Select a version')
+  await expect(control(page, 'shell-prev')).toHaveCount(0)
+  await expect(control(page, 'shell-next')).toHaveCount(0)
+  await control(page, 'shell-picker').click()
+  await expect(currentOption(page)).toHaveCount(0)
 })
 
 test('the colophon names the model and the generation date', async ({ page }) => {
@@ -173,7 +232,7 @@ test('the bar works when the registry cannot be loaded', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('./')
-  await expect(control(page, 'shell-select')).toHaveCount(0)
+  await expect(control(page, 'shell-capsule')).toHaveCount(0)
   await expect(control(page, 'shell-spec')).toHaveCount(0)
   await expect(control(page, 'shell-legal')).toBeVisible()
   await expect(control(page, 'shell-theme')).toBeVisible()
@@ -182,27 +241,34 @@ test('the bar works when the registry cannot be loaded', async ({ page }) => {
 })
 
 test.describe('with a two-entry registry served from the network', () => {
-  test('the selector lists every entry and marks the current variant, not the first', async ({ page }) => {
+  test('the list marks the current variant, not the first', async ({ page }) => {
     await serveTwoEntryRegistry(page)
     await page.goto(`${defaultEntry.id}/`)
-    const select = control(page, 'shell-select')
-    await expect(select.locator('option')).toHaveCount(2)
-    await expect(select.locator('option').first()).toHaveText(MOCK_ENTRY.label)
-    await expect(select).toHaveValue(defaultEntry.id)
+    await control(page, 'shell-picker').click()
+    await expect(control(page, 'shell-option')).toHaveCount(2)
+    await expect(control(page, 'shell-option').first()).toHaveText(MOCK_ENTRY.label)
+    await expect(currentOption(page)).toHaveText(defaultEntry.label)
   })
 
-  test('choosing a non-default variant navigates to its path', async ({ page }) => {
+  test('next from the last entry wraps to the first', async ({ page }) => {
     await serveTwoEntryRegistry(page)
-    await page.goto('./')
-    await control(page, 'shell-select').selectOption(MOCK_ID)
+    await page.goto(`${defaultEntry.id}/`)
+    await control(page, 'shell-next').click()
     await page.waitForURL(`**/personal-website/${MOCK_ID}/`)
   })
 
-  test('choosing the default variant navigates to the site root', async ({ page }) => {
+  test('previous from the first entry wraps to the default at the root', async ({ page }) => {
     await serveTwoEntryRegistry(page)
     await page.goto(`${MOCK_ID}/`)
-    await control(page, 'shell-select').selectOption(defaultEntry.id)
+    await control(page, 'shell-prev').click()
     await page.waitForURL((url) => url.pathname === '/personal-website/')
+  })
+
+  test('the arrows link the neighbours', async ({ page }) => {
+    await serveTwoEntryRegistry(page)
+    await page.goto(`${MOCK_ID}/`)
+    await expect(control(page, 'shell-prev')).toHaveAttribute('href', /\/personal-website\/$/)
+    await expect(control(page, 'shell-next')).toHaveAttribute('href', /\/personal-website\/$/)
   })
 
   test('the colophon marks a variant built from an older specification', async ({ page }) => {
@@ -212,6 +278,13 @@ test.describe('with a two-entry registry served from the network', () => {
     await expect(control(page, 'shell-colophon')).toContainText('older specification')
     await expect(control(page, 'shell-spec')).toHaveAttribute('href', specUrl('2026-09-01'))
   })
+})
+
+test('with one entry both arrows link the page itself', async ({ page }) => {
+  await serveOneEntryRegistry(page)
+  await page.goto('./')
+  await expect(control(page, 'shell-prev')).toHaveAttribute('href', /\/personal-website\/$/)
+  await expect(control(page, 'shell-next')).toHaveAttribute('href', /\/personal-website\/$/)
 })
 
 test('the legal link opens the legal page from a variant', async ({ page }) => {
@@ -230,7 +303,7 @@ test('every bar control lies inside the viewport', async ({ page }) => {
   await expect(control(page, 'shell-github')).toBeVisible()
   const width = page.viewportSize()?.width
   if (!width) throw new Error('the viewport has no size')
-  for (const id of ['shell-select', 'shell-theme', 'shell-legal', 'shell-spec', 'shell-linkedin', 'shell-github']) {
+  for (const id of ['shell-picker', 'shell-prev', 'shell-next', 'shell-theme', 'shell-legal', 'shell-spec', 'shell-linkedin', 'shell-github']) {
     const box = await control(page, id).boundingBox()
     if (!box) throw new Error(`${id} has no bounding box`)
     expect(box.x, `${id} starts left of the viewport`).toBeGreaterThanOrEqual(0)
