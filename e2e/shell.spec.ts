@@ -24,7 +24,7 @@ const staleEntry = registry.variants.find((variant) => variant.specVersion !== s
 const shell = (page: Page) => page.locator('site-shell')
 const control = (page: Page, id: string) => shell(page).locator(`[data-testid="${id}"]`)
 
-// Finding 5: the selector is the site's distinctive feature, and a single-entry registry cannot exercise
+// Finding 5: the model switcher is the site's distinctive feature, and a single-entry registry cannot exercise
 // it. These helpers serve a two-entry registry from the network so the selected-option logic, both
 // navigation directions and the stale notice are covered whatever the real registry holds.
 const MOCK_ID = 'mock-variant'
@@ -40,7 +40,7 @@ const MOCK_ENTRY: Variant = {
 }
 
 async function serveTwoEntryRegistry(page: Page, defaultOverrides: Partial<Variant> = {}): Promise<void> {
-  // The mock is listed first so that a selector which merely falls back to the first option fails.
+  // The mock is listed first so that a switcher which merely marks the first entry as current fails.
   const body = JSON.stringify({
     default: defaultEntry.id,
     variants: [MOCK_ENTRY, { ...defaultEntry, ...defaultOverrides }],
@@ -73,6 +73,17 @@ async function revealLinks(page: Page): Promise<void> {
 const COMPACT_WIDTH = 720
 
 const narrow = (page: Page): boolean => (page.viewportSize()?.width ?? Number.POSITIVE_INFINITY) < COMPACT_WIDTH
+
+/**
+ * Clicks the bar's own background, 2 px from its top edge: outside every shell control and above
+ * every variant, so the click cannot navigate or toggle anything. Fails if the URL changes.
+ */
+async function clickInert(page: Page): Promise<void> {
+  const before = page.url()
+  const width = page.viewportSize()?.width ?? 0
+  await page.mouse.click(Math.round(width / 2), 2)
+  expect(page.url()).toBe(before)
+}
 
 const pathOf = (id: string): string => (id === registry.default ? '/personal-website/' : `/personal-website/${id}/`)
 
@@ -122,11 +133,11 @@ test('the list closes on Escape and returns focus to the picker', async ({ page 
   await expect(control(page, 'shell-picker')).toBeFocused()
 })
 
-test('the list closes on a click outside the bar', async ({ page }) => {
+test('the list closes on a click elsewhere', async ({ page }) => {
   await page.goto('./')
   await control(page, 'shell-picker').click()
   await expect(control(page, 'shell-list')).toBeVisible()
-  await page.mouse.click(10, 500)
+  await clickInert(page)
   await expect(control(page, 'shell-picker')).toHaveAttribute('aria-expanded', 'false')
   await expect(control(page, 'shell-list')).toBeHidden()
 })
@@ -434,7 +445,10 @@ test('every bar control lies inside the viewport', async ({ page }) => {
 test('a long model label stays inside the viewport', async ({ page }) => {
   await serveTwoEntryRegistry(page, { label: 'Claude Extremely Long Hypothetical Model Name Version 99.9 Pro' })
   await page.goto('./')
-  await expect(control(page, 'shell-picker')).toContainText('Claude Extremely Long')
+  const visibleLabel = await shell(page).locator('.current').evaluate((element) => (element instanceof HTMLElement ? element.innerText : ''))
+  expect(visibleLabel).toContain('Extremely Long')
+  const labelBox = await shell(page).locator('.current').boundingBox()
+  expect(labelBox?.width ?? 0, 'the truncated label is visible').toBeGreaterThan(40)
   await expectInsideViewport(page, BAR_CONTROLS)
   await revealLinks(page)
   await expectInsideViewport(page, ['shell-legal', 'shell-spec'])
@@ -471,12 +485,12 @@ test('the More menu closes on Escape', async ({ page }) => {
   await expect(control(page, 'shell-more')).toBeFocused()
 })
 
-test('the More menu closes on a click outside the bar', async ({ page }) => {
+test('the More menu closes on a click elsewhere', async ({ page }) => {
   test.skip(!narrow(page), 'the More menu exists below 720 px only')
   await page.goto('./')
   await control(page, 'shell-more').click()
   await expect(control(page, 'shell-legal')).toBeVisible()
-  await page.mouse.click(10, 500)
+  await clickInert(page)
   await expect(control(page, 'shell-legal')).toBeHidden()
 })
 
@@ -524,6 +538,55 @@ test('Alt+ArrowRight on the capsule does not switch models', async ({ page }) =>
   await page.keyboard.press('Alt+ArrowRight')
   await page.waitForTimeout(500)
   expect(page.url()).toBe(before)
+})
+
+test('Escape dismisses the hint and stores it as seen', async ({ page }) => {
+  test.skip(!otherEntry, 'the registry holds a single variant')
+  await page.goto('./')
+  await expect(control(page, 'shell-hint')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(control(page, 'shell-hint')).toHaveCount(0)
+  expect(await page.evaluate(() => window.localStorage.getItem('shell-hint'))).toBe('seen')
+})
+
+test('an Escape that closes the list does not reach the page', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('shell-hint', 'seen')
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') document.documentElement.dataset.escapes = String(Number(document.documentElement.dataset.escapes ?? 0) + 1)
+    })
+  })
+  await page.goto('./')
+  await control(page, 'shell-picker').click()
+  await expect(control(page, 'shell-list')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(control(page, 'shell-list')).toBeHidden()
+  await expect(page.locator('html')).not.toHaveAttribute('data-escapes', /.+/)
+})
+
+test('an Escape the page already handled leaves the list open', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('shell-hint', 'seen')
+    window.addEventListener('keydown', (event) => { if (event.key === 'Escape') event.preventDefault() }, { capture: true })
+  })
+  await page.goto('./')
+  await control(page, 'shell-picker').click()
+  await page.keyboard.press('Escape')
+  await expect(control(page, 'shell-list')).toBeVisible()
+})
+
+test('the list closes when focus leaves the switcher', async ({ page }) => {
+  await page.goto('./')
+  await control(page, 'shell-picker').click()
+  await expect(control(page, 'shell-list')).toBeVisible()
+  await control(page, 'shell-theme').focus()
+  await expect(control(page, 'shell-list')).toBeHidden()
+  await expect(control(page, 'shell-picker')).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('the picker is named for what it does', async ({ page }) => {
+  await page.goto('./')
+  await expect(control(page, 'shell-picker')).toHaveAccessibleName(`${defaultEntry.label}, choose another model`)
 })
 
 test('the 404 page carries the bar', async ({ page }) => {

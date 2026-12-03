@@ -87,8 +87,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline
 .capsule a:hover, .capsule button:hover, .capsule [aria-expanded="true"] { background: var(--bar-hover); }
 .capsule :focus-visible { outline-offset: -3px; }
 .step { width: 40px; flex: none; }
-.picker { gap: 0.5rem; min-width: 0; padding: 0 0.9rem !important; font-weight: 600;
-  border-left: 1px solid var(--bar-rule) !important; border-right: 1px solid var(--bar-rule) !important; }
+.capsule .picker { gap: 0.5rem; min-width: 0; padding: 0 0.9rem; font-weight: 600;
+  border-left: 1px solid var(--bar-rule); border-right: 1px solid var(--bar-rule); }
 .current { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16rem; }
 .list { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); min-width: 16rem; max-width: calc(100vw - 1rem);
   max-height: calc(100vh - 72px); overflow: auto; box-sizing: border-box; padding: 6px; border-radius: 12px;
@@ -129,7 +129,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline
   .current { max-width: none; }
   .end { gap: 0.25rem; }
   .step { width: 32px; }
-  .picker { padding: 0 0.6rem !important; gap: 0.35rem; }
+  .capsule .picker { padding: 0 0.6rem; gap: 0.35rem; }
   .vendor { display: none; }
   .more-toggle { display: inline-grid; place-items: center; }
   .hint { top: 54px; right: 0.5rem; }
@@ -172,6 +172,16 @@ const GLYPHS = {
 const icon = (name, title) =>
   `<svg viewBox="0 0 24 24" role="img" aria-label="${title}"><title>${title}</title>${ICONS[name]}</svg>`
 
+/**
+ * Escape that closes a shell menu ends there: it is caught on window in the capture phase, before
+ * any variant listener, and stopped, so a variant's own Escape handler does not also fire.
+ * @param {KeyboardEvent} event
+ */
+function consumeEscape(event) {
+  event.preventDefault()
+  event.stopPropagation()
+}
+
 /** @returns {{ host: HTMLElement, root: ShadowRoot }} */
 function mount() {
   const host = document.createElement('site-shell')
@@ -186,7 +196,7 @@ function mount() {
   <span class="switcher" data-testid="shell-capsule" hidden>
     <span class="capsule">
       <a class="step" data-testid="shell-prev">${GLYPHS.previous}</a>
-      <button type="button" class="picker" data-testid="shell-picker" aria-expanded="false" aria-controls="shell-list" title="Choose another model"><span class="current">Select a version</span>${GLYPHS.open}</button>
+      <button type="button" class="picker" data-testid="shell-picker" aria-expanded="false" aria-controls="shell-list"><span class="current">Select a version</span>${GLYPHS.open}</button>
       <a class="step" data-testid="shell-next">${GLYPHS.next}</a>
     </span>
     <div class="list" id="shell-list" data-testid="shell-list" hidden>
@@ -228,11 +238,12 @@ function mount() {
     moreToggle.setAttribute('aria-expanded', String(open))
   }
   moreToggle.addEventListener('click', () => setMoreOpen(!more.classList.contains('open')))
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !more.classList.contains('open')) return
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || !more.classList.contains('open')) return
+    consumeEscape(event)
     setMoreOpen(false)
     moreToggle.focus()
-  })
+  }, { capture: true })
   document.addEventListener('click', (event) => {
     if (more.classList.contains('open') && !event.composedPath().includes(more)) setMoreOpen(false)
   })
@@ -359,9 +370,12 @@ function showHint(switcher) {
   hint.className = 'hint'
   hint.dataset.testid = 'shell-hint'
   hint.setAttribute('role', 'status')
-  hint.innerHTML = `<span>Same page, built by another model</span><kbd aria-hidden="true">→</kbd>
+  hint.innerHTML = `<span></span><kbd aria-hidden="true">→</kbd>
 <button type="button" data-testid="shell-hint-close" aria-label="Dismiss hint">${GLYPHS.close}</button>`
   switcher.append(hint)
+  // A live region announces a change of content, not content it was inserted with; fill it a moment later.
+  const message = /** @type {HTMLElement} */ (hint.querySelector('span'))
+  window.setTimeout(() => { message.textContent = 'Same page, built by another model' }, 150)
   switcher.classList.add('hinting')
   return hint
 }
@@ -401,6 +415,7 @@ function renderSwitcher(root, registry) {
       link.title = `${word}: ${target.label}`
     }
     renderLabel(/** @type {HTMLElement} */ (picker.querySelector('.current')), current.label)
+    picker.setAttribute('aria-label', `${current.label}, choose another model`)
   } else {
     // A page that is not a variant (the 404 page) has no neighbours; the picker keeps its placeholder.
     prevLink.remove()
@@ -439,10 +454,19 @@ function renderSwitcher(root, registry) {
     setListOpen(root, open)
     if (open) /** @type {HTMLElement | null} */ (list.querySelector('[aria-current="page"]') ?? list.querySelector('a'))?.focus()
   })
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || list.hidden) return
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || list.hidden) return
+    consumeEscape(event)
     setListOpen(root, false)
     picker.focus()
+  }, { capture: true })
+  // The hint is not modal, so its Escape is not consumed: a variant may still act on the same key.
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !event.defaultPrevented && hint?.isConnected) markHintSeen()
+  })
+  switcher.addEventListener('focusout', (event) => {
+    const next = event.relatedTarget
+    if (!list.hidden && !(next instanceof Node && switcher.contains(next))) setListOpen(root, false)
   })
   document.addEventListener('click', (event) => {
     if (!list.hidden && !event.composedPath().includes(switcher)) setListOpen(root, false)

@@ -7,7 +7,7 @@ content is defined here, once.
 
 A personal website published on GitHub Pages at `https://marioaer.github.io/personal-website/`.
 The same content specification is implemented by several AI models, each as a self-contained
-folder under `variants/`. A selector in the top bar switches between the implementations, and
+folder under `variants/`. A model switcher in the top bar steps between the implementations, and
 a "View spec" link opens the specification version the current variant was built from.
 
 | Question | Answer lives in |
@@ -126,7 +126,7 @@ Rules, all checked by the build:
   version, `attempts` the number of full generation runs before acceptance.
 - `specVersion` names an existing `spec/<specVersion>.md`. The build writes the current version
   into the output registry as a top-level `specVersion`.
-- Order in the array is the order in the selector.
+- Order in the array is the order of the model switcher (its arrows and list).
 - `legal` is required and holds `name`, a non-empty string, and an optional `address`; when
   present it is a non-empty list of non-empty lines, and its presence means a legal notice is
   published. An `email` key is an error: the address is not in the repository, the build reads it
@@ -266,7 +266,7 @@ deployment build. The build never prints or logs the address.
 5. Copy `shell/` and `shell/favicon.ico` to `dist/favicon.ico`, and write `dist/variants.json`
    with the current `specVersion` added and `legal` left out.
 6. Write `dist/.nojekyll` and `dist/404.html` (shell, heading, a sentence pointing to the
-   selector), with the same policy and theme script. Also write `dist/legal.html` from the
+   model switcher), with the same policy and theme script. Also write `dist/legal.html` from the
    registry's `legal` block and `LEGAL_EMAIL`, with the same policy and theme script. The page is
    `noindex`. The address is written as character references with a hidden decoy fragment after
    every third character but never the last, so a reader, a screen reader and copy-paste get the

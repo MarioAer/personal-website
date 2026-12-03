@@ -221,7 +221,7 @@ main{max-width:40rem;margin:0 auto;padding:3rem 1rem}
 <body>
 <main>
 <h1>Page not found</h1>
-<p>Use the selector in the bar above to open one of the published versions of this site.</p>
+<p>Use the model switcher in the bar above to open one of the published versions of this site.</p>
 </main>
 </body>
 </html>
