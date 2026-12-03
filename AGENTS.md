@@ -225,16 +225,26 @@ TypeScript. No framework, no runtime dependency. It:
    with `{ cache: 'no-cache' }`.
 3. Renders the site name linking to `<base>`; a theme toggle that writes `data-theme` on `<html>`
    and, only when the visitor uses the toggle, stores it in `localStorage` under `theme`; a
-   labelled `<select>` navigating to `<base>` for the default id and `<base><id>/` otherwise;
+   capsule switcher: previous and next links to the neighbouring entries in registry order,
+   wrapping at both ends, and between them a button naming the current model that opens a list
+   of every model as links (current one marked `aria-current="page"`, the colophon as its first
+   line; Escape or a click outside closes it); every link goes to `<base>` for the default id and
+   `<base><id>/` otherwise, and ← and → on the capsule follow the previous and next links. On a
+   page that is not a variant the button reads "Select a version" and the arrows are absent.
    "Legal" linking to `<base>legal.html`, which the bar holds without the registry; "View spec"
    linking to `<repository>/blob/main/spec/<specVersion>.md` (the variant's version, or the
    current one on pages that are not a variant); LinkedIn and GitHub links with accessible
    labels; the colophon (model label, generation date, specification version, and a notice when
-   it is older). Below 480 px the theme button shows a glyph instead of the word and the selector
-   may shrink, so every control stays inside the viewport at 360 px.
+   it is older). On the first visit to a variant, when the registry has two or more entries, a
+   hint under the next arrow says the page was built by another model; closing it, stepping or
+   opening the list stores `seen` in `localStorage` under `shell-hint`, and it never shows again.
+   Below 480 px the theme button shows a glyph instead of the word, the picker hides a leading
+   "Claude ", and "View spec" and "Legal" move into a More menu; LinkedIn and GitHub stay on
+   the bar at every width (the specification requires them visible in one click), so every
+   control stays inside the viewport at 360 px.
 4. Sets `--shell-height: 56px` on `:root`.
 
-When `variants.json` fails to load, the selector and "View spec" are hidden, "Legal" stays, and
+When `variants.json` fails to load, the capsule and "View spec" are hidden, "Legal" stays, and
 the contact links fall back to the mirrored constant.
 
 ## Build (`scripts/build.ts`)
@@ -341,7 +351,7 @@ mutation-checked and should stay that way.
 | Layer | Covers |
 | --- | --- |
 | Unit (`tests/`) | Registry rules, each contract rule with a passing and a failing fixture, specification versions, and the build on a fixture repository: layout, shell path for `/` and a subpath, `specVersion` injected, determinism; the legal page renderer (structure, escaping, the email's decoy fragments, `noindex`); the `legal` registry rules, including the rejected `email` key; the build's `LEGAL_EMAIL` handling (configured, placeholder with a warning, required on a deployment build, invalid value never echoed); the published registry leaving out `legal`; the placeholder guard (`variants.json` holds the owner's name and address). |
-| Browser (`e2e/`, Chromium at 1440×900 and 360×780, against `dist/` built for `/personal-website/`; runs in CI) | Theme toggle persists; selector navigates for default and other ids; the "Legal" link opens the legal page and is present without the registry (the no-registry test only checks presence); every bar control lies inside the viewport at both widths; "View spec" links the right version; bar works without the registry; the legal page: one `<h1>`, `main`, the privacy section, the legal notice only with an address, LinkedIn and GitHub, the address from `LEGAL_EMAIL` (or the placeholder) as visible text and no `mailto:` link, `noindex`, no third-party request; LinkedIn and GitHub on every variant and the 404 page; no console errors or third-party requests; the security policy blocks injected script; a stored theme applies before the shell loads; one `<h1>` and the landmarks; no horizontal scroll; the bar's 56 px kept clear; no email address, `mailto:` or `tel:` in any variant. Nothing that quotes the specification's wording, so a new version does not break the suite. |
+| Browser (`e2e/`, Chromium at 1440×900 and 360×780, against `dist/` built for `/personal-website/`; runs in CI) | Theme toggle persists; capsule arrows and list navigate for default and other ids, wrap around at both ends, and the list closes on Escape and outside clicks; the first-visit hint shows once and is stored as seen; below 480 px "View spec" and "Legal" sit in the More menu while LinkedIn and GitHub stay on the bar; the "Legal" link opens the legal page and is present without the registry (the no-registry test only checks presence); every bar control lies inside the viewport at both widths; "View spec" links the right version; bar works without the registry; the legal page: one `<h1>`, `main`, the privacy section, the legal notice only with an address, LinkedIn and GitHub, the address from `LEGAL_EMAIL` (or the placeholder) as visible text and no `mailto:` link, `noindex`, no third-party request; LinkedIn and GitHub on every variant and the 404 page; no console errors or third-party requests; the security policy blocks injected script; a stored theme applies before the shell loads; one `<h1>` and the landmarks; no horizontal scroll; the bar's 56 px kept clear; no email address, `mailto:` or `tel:` in any variant. Nothing that quotes the specification's wording, so a new version does not break the suite. |
 
 Accessibility and performance are checked manually with Lighthouse before a variant is merged.
 Manual review covers everything the specification says: the content inventory, numbers, tone
