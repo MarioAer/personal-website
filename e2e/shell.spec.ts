@@ -64,6 +64,13 @@ async function serveOneEntryRegistry(page: Page): Promise<void> {
 
 const option = (page: Page, label: string) => control(page, 'shell-option').filter({ hasText: label })
 const currentOption = (page: Page) => shell(page).locator('[data-testid="shell-option"][aria-current="page"]')
+/** Below 480 px View spec and Legal sit in the More menu; opens it when it is shown. */
+async function revealLinks(page: Page): Promise<void> {
+  if (await control(page, 'shell-more').isVisible()) await control(page, 'shell-more').click()
+}
+
+const narrow = (page: Page): boolean => (page.viewportSize()?.width ?? Number.POSITIVE_INFINITY) < 480
+
 const pathOf = (id: string): string => (id === registry.default ? '/personal-website/' : `/personal-website/${id}/`)
 
 test('the bar appears on the default variant', async ({ page }) => {
@@ -234,6 +241,7 @@ test('the bar works when the registry cannot be loaded', async ({ page }) => {
   await page.goto('./')
   await expect(control(page, 'shell-capsule')).toHaveCount(0)
   await expect(control(page, 'shell-spec')).toHaveCount(0)
+  await revealLinks(page)
   await expect(control(page, 'shell-legal')).toBeVisible()
   await expect(control(page, 'shell-theme')).toBeVisible()
   await expect(control(page, 'shell-github')).toBeVisible()
@@ -291,6 +299,7 @@ test('the legal link opens the legal page from a variant', async ({ page }) => {
   test.skip(!otherEntry, 'the registry holds a single variant')
   if (!otherEntry) return // unreachable: test.skip above has already ended the test
   await page.goto(`${otherEntry.id}/`)
+  await revealLinks(page)
   await control(page, 'shell-legal').click()
   await expect(page).toHaveURL(/\/personal-website\/legal\.html$/)
   await expect(page.locator('h1')).toHaveText('Legal notice and privacy')
@@ -298,17 +307,74 @@ test('the legal link opens the legal page from a variant', async ({ page }) => {
   await expect(page.locator('#legal-notice')).toHaveCount(registry.legal.address ? 1 : 0)
 })
 
-test('every bar control lies inside the viewport', async ({ page }) => {
-  await page.goto('./')
-  await expect(control(page, 'shell-github')).toBeVisible()
+async function expectInsideViewport(page: Page, ids: string[]): Promise<void> {
   const width = page.viewportSize()?.width
   if (!width) throw new Error('the viewport has no size')
-  for (const id of ['shell-picker', 'shell-prev', 'shell-next', 'shell-theme', 'shell-legal', 'shell-spec', 'shell-linkedin', 'shell-github']) {
+  for (const id of ids) {
     const box = await control(page, id).boundingBox()
     if (!box) throw new Error(`${id} has no bounding box`)
     expect(box.x, `${id} starts left of the viewport`).toBeGreaterThanOrEqual(0)
     expect(box.x + box.width, `${id} ends right of the viewport`).toBeLessThanOrEqual(width)
   }
+}
+
+const BAR_CONTROLS = ['shell-picker', 'shell-prev', 'shell-next', 'shell-theme', 'shell-linkedin', 'shell-github']
+
+test('every bar control lies inside the viewport', async ({ page }) => {
+  await page.goto('./')
+  await expect(control(page, 'shell-picker')).toBeVisible()
+  await expectInsideViewport(page, BAR_CONTROLS)
+  await revealLinks(page)
+  await expectInsideViewport(page, ['shell-legal', 'shell-spec'])
+})
+
+test('a long model label stays inside the viewport', async ({ page }) => {
+  await serveTwoEntryRegistry(page, { label: 'Claude Extremely Long Hypothetical Model Name Version 99.9 Pro' })
+  await page.goto('./')
+  await expect(control(page, 'shell-picker')).toContainText('Claude Extremely Long')
+  await expectInsideViewport(page, BAR_CONTROLS)
+  await revealLinks(page)
+  await expectInsideViewport(page, ['shell-legal', 'shell-spec'])
+})
+
+test('below 480 px Legal and View spec sit in the More menu and LinkedIn and GitHub stay on the bar', async ({ page }) => {
+  test.skip(!narrow(page), 'the More menu exists below 480 px only')
+  await page.goto('./')
+  await expect(control(page, 'shell-linkedin')).toBeVisible()
+  await expect(control(page, 'shell-github')).toBeVisible()
+  await expect(control(page, 'shell-legal')).toBeHidden()
+  await control(page, 'shell-more').click()
+  await expect(control(page, 'shell-more')).toHaveAttribute('aria-expanded', 'true')
+  await expect(control(page, 'shell-legal')).toBeVisible()
+  await expect(control(page, 'shell-spec')).toBeVisible()
+})
+
+test('from 480 px Legal and View spec are on the bar and there is no More button', async ({ page }) => {
+  test.skip(narrow(page), 'the More menu exists below 480 px only')
+  await page.goto('./')
+  await expect(control(page, 'shell-legal')).toBeVisible()
+  await expect(control(page, 'shell-spec')).toBeVisible()
+  await expect(control(page, 'shell-more')).toBeHidden()
+})
+
+test('the More menu closes on Escape', async ({ page }) => {
+  test.skip(!narrow(page), 'the More menu exists below 480 px only')
+  await page.goto('./')
+  await control(page, 'shell-more').click()
+  await expect(control(page, 'shell-legal')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(control(page, 'shell-more')).toHaveAttribute('aria-expanded', 'false')
+  await expect(control(page, 'shell-legal')).toBeHidden()
+  await expect(control(page, 'shell-more')).toBeFocused()
+})
+
+test('the More menu closes on a click outside the bar', async ({ page }) => {
+  test.skip(!narrow(page), 'the More menu exists below 480 px only')
+  await page.goto('./')
+  await control(page, 'shell-more').click()
+  await expect(control(page, 'shell-legal')).toBeVisible()
+  await page.mouse.click(10, 500)
+  await expect(control(page, 'shell-legal')).toBeHidden()
 })
 
 test('the 404 page carries the bar', async ({ page }) => {

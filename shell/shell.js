@@ -91,6 +91,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline
 .list a:hover { background: var(--bar-hover); }
 .list a[aria-current="page"] { font-weight: 600; }
 .list a:focus-visible { outline-offset: -2px; }
+.more { display: flex; align-items: center; }
+.more-toggle { display: none; }
+.links { display: flex; align-items: center; gap: 0.4rem; }
 @media (max-width: 860px) { .colophon { display: none; } }
 .narrow { display: none; }
 @media (max-width: 480px) {
@@ -100,6 +103,16 @@ button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline
   .list { left: 0.5rem; right: 0.5rem; top: 52px; transform: none; min-width: 0; max-width: none; }
   .current { max-width: none; }
   .end { gap: 0.25rem; }
+  .step { width: 32px; }
+  .picker { padding: 0 0.6rem !important; gap: 0.35rem; }
+  .vendor { display: none; }
+  .more-toggle { display: inline-grid; place-items: center; }
+  .links { display: none; position: absolute; top: 52px; right: 0.5rem; flex-direction: column; align-items: stretch; gap: 2px;
+    min-width: 11rem; padding: 6px; border-radius: 12px; background: var(--bar-bg); border: 1px solid var(--bar-rule);
+    box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.08); }
+  .more.open .links { display: flex; }
+  .links .link { border: 0; border-radius: 8px; padding: 8px 10px; }
+  .links .link:hover { background: var(--bar-hover); }
   .wide { display: none; }
   .narrow { display: inline; }
 }
@@ -119,6 +132,7 @@ const GLYPHS = {
   previous: '<svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg>',
   next: '<svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>',
   open: '<svg class="stroke" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>',
+  more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
   check: '<svg class="stroke" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>',
 }
 
@@ -154,8 +168,13 @@ function mount() {
   </span>
   <span class="end">
   <button type="button" data-testid="shell-theme" aria-label="Switch colour theme"><span class="wide">Theme</span><span class="narrow" aria-hidden="true">◐</span></button>
-  <a class="link" data-testid="shell-legal" href="${BASE.pathname}legal.html" aria-label="Legal notice and privacy">Legal</a>
-  <a class="link" data-testid="shell-spec" hidden>View spec</a>
+  <span class="more">
+    <button type="button" class="more-toggle" data-testid="shell-more" aria-expanded="false" aria-controls="shell-more-menu" aria-label="More links">${GLYPHS.more}</button>
+    <span class="links" id="shell-more-menu" data-testid="shell-more-menu">
+      <a class="link" data-testid="shell-legal" href="${BASE.pathname}legal.html" aria-label="Legal notice and privacy">Legal</a>
+      <a class="link" data-testid="shell-spec" hidden>View spec</a>
+    </span>
+  </span>
   <span class="group contact"></span>
   </span>
 </nav>`
@@ -170,6 +189,24 @@ function mount() {
     applyTheme(next)
     storage.write(next)
     host.dataset.theme = next
+  })
+
+  // Below 480 px View spec and Legal sit in a menu; it works without the registry, so it is wired here.
+  const more = /** @type {HTMLElement} */ (root.querySelector('.more'))
+  const moreToggle = /** @type {HTMLButtonElement} */ (root.querySelector('[data-testid="shell-more"]'))
+  /** @param {boolean} open */
+  const setMoreOpen = (open) => {
+    more.classList.toggle('open', open)
+    moreToggle.setAttribute('aria-expanded', String(open))
+  }
+  moreToggle.addEventListener('click', () => setMoreOpen(!more.classList.contains('open')))
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !more.classList.contains('open')) return
+    setMoreOpen(false)
+    moreToggle.focus()
+  })
+  document.addEventListener('click', (event) => {
+    if (more.classList.contains('open') && !event.composedPath().includes(more)) setMoreOpen(false)
   })
 
   return { host, root }
@@ -241,6 +278,26 @@ async function loadRegistry(root) {
 const colophonText = (entry, stale) =>
   `Built with ${entry.label}, ${entry.generatedAt}, spec ${entry.specVersion}${stale ? ' (older specification)' : ''}`
 
+// Every label so far starts with the vendor; below 480 px the picker hides it so the model name fits.
+const VENDOR_PREFIX = 'Claude '
+
+/**
+ * Writes a label as text, wrapping a leading vendor name in a span the narrow layout hides.
+ * @param {HTMLElement} target
+ * @param {string} label
+ */
+function renderLabel(target, label) {
+  target.replaceChildren()
+  if (label.startsWith(VENDOR_PREFIX) && label.length > VENDOR_PREFIX.length) {
+    const vendor = document.createElement('span')
+    vendor.className = 'vendor'
+    vendor.textContent = VENDOR_PREFIX
+    target.append(vendor, label.slice(VENDOR_PREFIX.length))
+  } else {
+    target.textContent = label
+  }
+}
+
 /**
  * Where a variant is served: the default at the site base, every other one under its id.
  * @param {string} id
@@ -298,7 +355,7 @@ function renderSwitcher(root, registry) {
       link.setAttribute('aria-label', `${word} model: ${target.label}`)
       link.title = `${word}: ${target.label}`
     }
-    /** @type {HTMLElement} */ (picker.querySelector('.current')).textContent = current.label
+    renderLabel(/** @type {HTMLElement} */ (picker.querySelector('.current')), current.label)
   } else {
     // A page that is not a variant (the 404 page) has no neighbours; the picker keeps its placeholder.
     prevLink.remove()
