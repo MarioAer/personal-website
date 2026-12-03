@@ -15,6 +15,9 @@
 const BASE = new URL('..', import.meta.url)
 const VARIANT_ID = /** @type {HTMLMetaElement | null} */ (document.querySelector('meta[name="variant"]'))?.content ?? ''
 const STORAGE_KEY = 'theme'
+// Set to HINT_SEEN once the visitor closes the first-visit hint or uses the switcher; see the legal page's privacy section.
+const HINT_STORAGE_KEY = 'shell-hint'
+const HINT_SEEN = 'seen'
 
 // The registry (variants.json) is the single place a contact URL is changed. These are used only
 // when the registry cannot be loaded, and must always match registry.contact exactly; see
@@ -25,19 +28,25 @@ const FALLBACK_CONTACT = {
 }
 
 const storage = {
-  /** @returns {string | null} */
-  read() {
-    try { return window.localStorage.getItem(STORAGE_KEY) } catch { return null }
+  /**
+   * @param {string} key
+   * @returns {string | null}
+   */
+  read(key) {
+    try { return window.localStorage.getItem(key) } catch { return null }
   },
-  /** @param {string} value */
-  write(value) {
-    try { window.localStorage.setItem(STORAGE_KEY, value) } catch { /* storage unavailable */ }
+  /**
+   * @param {string} key
+   * @param {string} value
+   */
+  write(key, value) {
+    try { window.localStorage.setItem(key, value) } catch { /* storage unavailable */ }
   },
 }
 
 /** @returns {'light' | 'dark'} */
 function currentTheme() {
-  const stored = storage.read()
+  const stored = storage.read(STORAGE_KEY)
   if (stored === 'light' || stored === 'dark') return stored
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
@@ -84,6 +93,21 @@ button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline
 .list { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); min-width: 16rem; max-width: calc(100vw - 1rem);
   max-height: calc(100vh - 72px); overflow: auto; box-sizing: border-box; padding: 6px; border-radius: 12px;
   background: var(--bar-bg); border: 1px solid var(--bar-rule); box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.08); }
+.list { z-index: 2; }
+.hint { position: absolute; top: 48px; right: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 7px 6px 7px 12px;
+  border-radius: 10px; background: var(--bar-fg); color: var(--bar-bg); font-size: 13px; white-space: nowrap;
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.5); }
+.hint::before { content: ""; position: absolute; top: -5px; right: 15px; width: 10px; height: 10px; background: inherit; transform: rotate(45deg); }
+.hint kbd { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; }
+.hint button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; }
+.hint button:hover { background: rgba(127, 127, 127, 0.3); }
+.hint svg { width: 14px; height: 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  .hint { animation: hint-in 0.5s 0.3s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .hinting [data-testid="shell-next"] svg { animation: beckon 1.8s 1s cubic-bezier(0.45, 0, 0.2, 1) 3; }
+  @keyframes hint-in { from { opacity: 0; transform: translateY(-6px); } }
+  @keyframes beckon { 0%, 60%, 100% { transform: none; } 30% { transform: translateX(4px); } }
+}
 .list-colophon { margin: 0 0 4px; padding: 6px 10px 8px; font-size: 12px; color: var(--bar-muted); border-bottom: 1px solid var(--bar-rule); }
 .list ul { list-style: none; margin: 0; padding: 0; }
 .list a { display: grid; grid-template-columns: 16px 1fr; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px;
@@ -107,7 +131,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid currentColor; outline
   .picker { padding: 0 0.6rem !important; gap: 0.35rem; }
   .vendor { display: none; }
   .more-toggle { display: inline-grid; place-items: center; }
-  .links { display: none; position: absolute; top: 52px; right: 0.5rem; flex-direction: column; align-items: stretch; gap: 2px;
+  .hint { top: 54px; right: 0.5rem; }
+  .hint::before { display: none; }
+  .links { z-index: 2; display: none; position: absolute; top: 52px; right: 0.5rem; flex-direction: column; align-items: stretch; gap: 2px;
     min-width: 11rem; padding: 6px; border-radius: 12px; background: var(--bar-bg); border: 1px solid var(--bar-rule);
     box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.08); }
   .more.open .links { display: flex; }
@@ -133,6 +159,7 @@ const GLYPHS = {
   next: '<svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>',
   open: '<svg class="stroke" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>',
   more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  close: '<svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   check: '<svg class="stroke" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>',
 }
 
@@ -187,7 +214,7 @@ function mount() {
   themeButton.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
     applyTheme(next)
-    storage.write(next)
+    storage.write(STORAGE_KEY, next)
     host.dataset.theme = next
   })
 
@@ -322,6 +349,23 @@ function neighbours(registry, id) {
 }
 
 /**
+ * Shows the first-visit hint under the next arrow and returns it.
+ * @param {HTMLElement} switcher
+ * @returns {HTMLElement}
+ */
+function showHint(switcher) {
+  const hint = document.createElement('div')
+  hint.className = 'hint'
+  hint.dataset.testid = 'shell-hint'
+  hint.setAttribute('role', 'status')
+  hint.innerHTML = `<span>Same page, built by another model</span><kbd aria-hidden="true">→</kbd>
+<button type="button" data-testid="shell-hint-close" aria-label="Dismiss hint">${GLYPHS.close}</button>`
+  switcher.append(hint)
+  switcher.classList.add('hinting')
+  return hint
+}
+
+/**
  * @param {ShadowRoot} root
  * @param {boolean} open
  */
@@ -379,8 +423,18 @@ function renderSwitcher(root, registry) {
     items.append(item)
   }
 
+  const hint = around && registry.variants.length > 1 && storage.read(HINT_STORAGE_KEY) !== HINT_SEEN ? showHint(switcher) : null
+  const markHintSeen = () => {
+    storage.write(HINT_STORAGE_KEY, HINT_SEEN)
+    hint?.remove()
+    switcher.classList.remove('hinting')
+  }
+  for (const link of [prevLink, nextLink, ...items.querySelectorAll('a')]) link.addEventListener('click', markHintSeen)
+  hint?.querySelector('button')?.addEventListener('click', markHintSeen)
+
   picker.addEventListener('click', () => {
     const open = list.hidden === true
+    if (open) markHintSeen()
     setListOpen(root, open)
     if (open) /** @type {HTMLElement | null} */ (list.querySelector('[aria-current="page"], a'))?.focus()
   })
@@ -397,6 +451,7 @@ function renderSwitcher(root, registry) {
     const link = event.key === 'ArrowLeft' ? prevLink : event.key === 'ArrowRight' ? nextLink : null
     if (!link?.isConnected || !link.href) return
     event.preventDefault()
+    markHintSeen()
     window.location.assign(link.href)
   })
   switcher.hidden = false

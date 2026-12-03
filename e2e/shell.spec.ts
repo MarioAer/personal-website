@@ -166,6 +166,7 @@ test('no theme is stored until the visitor uses the toggle', async ({ page }) =>
   await page.goto('./')
   await expect(control(page, 'shell-theme')).toBeVisible()
   expect(await page.evaluate(() => window.localStorage.getItem('theme'))).toBeNull()
+  expect(await page.evaluate(() => window.localStorage.getItem('shell-hint'))).toBeNull()
   await expect(page.locator('html')).toHaveAttribute('data-theme', /^(light|dark)$/)
   await control(page, 'shell-theme').click()
   expect(await page.evaluate(() => window.localStorage.getItem('theme'))).toMatch(/^(light|dark)$/)
@@ -293,6 +294,85 @@ test('with one entry both arrows link the page itself', async ({ page }) => {
   await page.goto('./')
   await expect(control(page, 'shell-prev')).toHaveAttribute('href', /\/personal-website\/$/)
   await expect(control(page, 'shell-next')).toHaveAttribute('href', /\/personal-website\/$/)
+  await expect(control(page, 'shell-picker')).toContainText(defaultEntry.label)
+  await expect(control(page, 'shell-hint')).toHaveCount(0)
+})
+
+const hintSeen = (page: Page) => page.evaluate(() => window.localStorage.getItem('shell-hint'))
+
+test('the hint shows on the first visit', async ({ page }) => {
+  test.skip(!otherEntry, 'the registry holds a single variant')
+  await page.goto('./')
+  await expect(control(page, 'shell-hint')).toBeVisible()
+  await expect(control(page, 'shell-hint')).toContainText('another model')
+})
+
+test('closing the hint stores it as seen and it stays gone', async ({ page }) => {
+  test.skip(!otherEntry, 'the registry holds a single variant')
+  await page.goto('./')
+  await control(page, 'shell-hint-close').click()
+  await expect(control(page, 'shell-hint')).toBeHidden()
+  expect(await hintSeen(page)).toBe('seen')
+  await page.reload()
+  await expect(control(page, 'shell-picker')).toBeVisible()
+  await expect(control(page, 'shell-hint')).toHaveCount(0)
+})
+
+test('stepping stores the hint as seen', async ({ page }) => {
+  test.skip(!otherEntry, 'the registry holds a single variant')
+  await page.goto('./')
+  await expect(control(page, 'shell-hint')).toBeVisible()
+  await control(page, 'shell-next').click()
+  await page.waitForURL((url) => url.pathname !== '/personal-website/')
+  expect(await hintSeen(page)).toBe('seen')
+  await expect(control(page, 'shell-picker')).toBeVisible()
+  await expect(control(page, 'shell-hint')).toHaveCount(0)
+})
+
+test('choosing from the list stores the hint as seen', async ({ page }) => {
+  test.skip(!otherEntry, 'the registry holds a single variant')
+  if (!otherEntry) return // unreachable: test.skip above has already ended the test
+  await page.goto('./')
+  await control(page, 'shell-picker').click()
+  await option(page, otherEntry.label).click()
+  await page.waitForURL(`**/personal-website/${otherEntry.id}/`)
+  expect(await hintSeen(page)).toBe('seen')
+})
+
+test('no hint when it was seen before', async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem('shell-hint', 'seen'))
+  await page.goto('./')
+  await expect(control(page, 'shell-picker')).toBeVisible()
+  await expect(control(page, 'shell-hint')).toHaveCount(0)
+})
+
+test('no hint on the 404 page', async ({ page }) => {
+  await page.goto('no-such-page')
+  await expect(control(page, 'shell-picker')).toBeVisible()
+  await expect(control(page, 'shell-hint')).toHaveCount(0)
+})
+
+test('the hint can be closed when storage throws', async ({ page }) => {
+  test.skip(!otherEntry, 'the registry holds a single variant')
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() { throw new Error('storage is blocked') },
+    })
+  })
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('./')
+  await control(page, 'shell-hint-close').click()
+  await expect(control(page, 'shell-hint')).toBeHidden()
+  expect(errors).toEqual([])
+})
+
+test('the hint lies inside the viewport', async ({ page }) => {
+  test.skip(!otherEntry, 'the registry holds a single variant')
+  await page.goto('./')
+  await expect(control(page, 'shell-hint')).toBeVisible()
+  await expectInsideViewport(page, ['shell-hint', 'shell-hint-close'])
 })
 
 test('the legal link opens the legal page from a variant', async ({ page }) => {
