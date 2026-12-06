@@ -70,6 +70,16 @@
       "generatedAt": "2026-10-16",
       "specVersion": "2026-10-14",
       "attempts": 1
+    },
+    {
+      "id": "gpt-6-luna",
+      "label": "GPT-6 Luna",
+      "tool": "Codex CLI",
+      "toolVersion": "0.174.0",
+      "modelId": "gpt-6-luna",
+      "generatedAt": "2026-12-05",
+      "specVersion": "2026-10-14",
+      "attempts": 1
     }
   ],
   "contact": {
