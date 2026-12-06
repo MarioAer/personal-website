@@ -62,6 +62,16 @@
       "attempts": 1
     },
     {
+      "id": "gpt-6.2-astra",
+      "label": "GPT-6.2 Astra",
+      "tool": "Codex CLI",
+      "toolVersion": "0.174.0",
+      "modelId": "gpt-6.2-astra",
+      "generatedAt": "2026-12-05",
+      "specVersion": "2026-10-14",
+      "attempts": 1
+    },
+    {
       "id": "claude-haiku-4.5",
       "label": "Claude Haiku 4.5",
       "tool": "Claude Code",
