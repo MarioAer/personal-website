@@ -1,0 +1,423 @@
+/* An exploded platform drawing connects architecture, coordination and agent workflows as layers of one product. */
+:root {
+  --bg: #f4f1e8;
+  --ink: #22271f;
+  --muted: #55594d;
+  --rule: #abae9f;
+  --plate: #e5e4d7;
+  --side: #c5c6b7;
+  --signal: #e66a32;
+  --accent: #a53c13;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #20241f;
+  --ink: #eee9db;
+  --muted: #c0c3b4;
+  --rule: #687065;
+  --plate: #303930;
+  --side: #485246;
+  --signal: #b95228;
+  --accent: #ff9968;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --bg: #20241f;
+    --ink: #eee9db;
+    --muted: #c0c3b4;
+    --rule: #687065;
+    --plate: #303930;
+    --side: #485246;
+    --signal: #b95228;
+    --accent: #ff9968;
+    color-scheme: dark;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-padding-top: 76px;
+}
+body {
+  margin: 0 auto;
+  padding: var(--shell-height, 56px) clamp(20px, 5.4vw, 108px) 0;
+  max-width: 1700px;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px / 1.53 Arial,
+    sans-serif;
+}
+a,
+summary {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+a:hover,
+summary:hover {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+::selection {
+  background: var(--ink);
+  color: var(--bg);
+}
+.topline,
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--rule);
+  padding: 19px 0;
+  font-size: 13px;
+}
+.location {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.location:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+nav {
+  display: flex;
+  gap: 26px;
+}
+nav a {
+  text-decoration: none;
+}
+nav a:hover {
+  text-decoration: underline;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 2%;
+  padding: 36px 0;
+}
+.hero figure {
+  margin: 0;
+  background-image: radial-gradient(var(--rule) 0.65px, transparent 0.8px);
+  background-size: 14px 14px;
+}
+.hero svg {
+  display: block;
+  width: 100%;
+  transition: transform 0.4s ease-out;
+}
+.hero figure:hover svg {
+  transform: translateY(-4px);
+}
+svg text {
+  font:
+    12px Georgia,
+    serif;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+}
+h1,
+h2,
+h3,
+.role,
+blockquote,
+footer span {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+}
+h1 {
+  font-size: clamp(68px, 8.35vw, 145px);
+  letter-spacing: -0.075em;
+  line-height: 1.04;
+  margin: 0 0 23px;
+}
+h1 i {
+  color: var(--accent);
+  font-weight: 400;
+}
+.role {
+  font-size: clamp(24px, 2.4vw, 38px);
+  line-height: 1.1;
+  margin: 0;
+}
+.intro {
+  max-width: 43ch;
+  color: var(--muted);
+  margin: 18px 0 0;
+}
+section {
+  border-top: 1.5px solid var(--ink);
+  padding: 28px 0 62px;
+}
+h2 {
+  font-size: clamp(36px, 4vw, 68px);
+  letter-spacing: -0.052em;
+  line-height: 1.1;
+  margin: 0 0 28px;
+}
+.areas,
+.principles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3.2%;
+}
+.areas article {
+  border-top: 1px solid var(--rule);
+  padding-top: 20px;
+}
+h3 {
+  font-size: clamp(24px, 2.2vw, 37px);
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+  margin: 12px 0;
+}
+.areas h3 {
+  max-width: 19ch;
+  min-height: 2.24em;
+}
+.areas p,
+.principles p,
+.station p,
+.study p,
+dd,
+li {
+  color: var(--muted);
+}
+blockquote {
+  font-size: 20px;
+  line-height: 1.4;
+  margin: 20px 0;
+  border-left: 1px solid var(--accent);
+  padding-left: 14px;
+}
+.mark {
+  width: 37px;
+  height: 28px;
+  position: relative;
+  color: var(--accent);
+}
+.mark b {
+  width: 19px;
+  height: 13px;
+  position: absolute;
+  left: 8px;
+  top: 3px;
+  border: 1px solid;
+  transform: rotate(-30deg) skewX(30deg);
+  background: var(--bg);
+}
+.mark b:nth-child(2) {
+  top: 8px;
+}
+.mark b:last-child {
+  top: 13px;
+}
+.m1 b:nth-child(2) {
+  left: 0;
+}
+.m1 b:last-child {
+  left: 16px;
+  top: 8px;
+}
+.m2 b:nth-child(2) {
+  left: 14px;
+}
+.m2 b:last-child {
+  left: 20px;
+}
+summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  padding: 10px 0;
+}
+details {
+  border-top: 1px solid var(--rule);
+}
+dt,
+h4 {
+  font-weight: bold;
+  margin: 20px 0 3px;
+}
+dd {
+  margin: 0;
+}
+ul {
+  padding-left: 20px;
+}
+li + li {
+  margin-top: 9px;
+}
+.principles {
+  gap: 20px 3.2%;
+}
+.principles > div {
+  border-top: 1px solid var(--rule);
+}
+.principles h3 {
+  font-style: italic;
+}
+.summary {
+  max-width: 64ch;
+  font-size: 19px;
+}
+.timeline {
+  margin: 38px 0 40px 5px;
+}
+.station {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22% 1fr;
+  border-left: 1px solid var(--rule);
+  padding: 0 0 28px 24px;
+}
+.station:last-child {
+  border-color: transparent;
+}
+.station:before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 4px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.station:first-child:before {
+  background: var(--accent);
+}
+.station h3 {
+  margin: 0 0 5px;
+}
+.station p {
+  max-width: 65ch;
+  margin: 6px 0;
+}
+.station small {
+  color: var(--accent);
+  font-weight: bold;
+}
+.study {
+  border-top: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 24px;
+  padding-top: 22px;
+}
+footer {
+  border-top: 1px solid var(--ink);
+  border-bottom: 0;
+}
+footer span {
+  font-size: 25px;
+}
+@media (max-width: 700px) {
+  body {
+    font-size: 15px;
+  }
+  .topline {
+    font-size: 12px; /* Clear the shared first-visit hint. */
+    padding: 46px 0 10px;
+  }
+  nav {
+    gap: 12px;
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 18px;
+    padding: 24px 0 18px;
+  }
+  .hero figure {
+    max-width: 430px;
+    width: 100%;
+    justify-self: center;
+  }
+  .hero svg {
+    max-height: 210px;
+  }
+  .hero svg text {
+    font-size: 23px;
+  }
+  .role br {
+    display: none;
+  }
+  .role br:after {
+    content: " ";
+  }
+  .intro {
+    margin-top: 9px;
+  }
+  h1 {
+    font-size: clamp(50px, 14vw, 68px);
+    letter-spacing: -0.035em;
+    margin-bottom: 12px;
+  }
+  .areas,
+  .principles,
+  .study {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .areas article {
+    position: relative;
+    padding-top: 12px;
+  }
+  .areas h3 {
+    min-height: 0;
+    max-width: none;
+    padding-right: 42px;
+    margin: 0;
+  }
+  .mark {
+    position: absolute;
+    right: 2px;
+    top: 14px;
+  }
+  .areas p {
+    margin: 8px 0;
+  }
+  .areas blockquote {
+    margin: 10px 0;
+    font-size: 16px;
+  }
+  .station {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .study {
+    gap: 10px;
+  }
+  section {
+    padding: 21px 0 36px;
+  }
+  h2 {
+    margin-bottom: 16px;
+  }
+  .principles p {
+    margin: 8px 0;
+  }
+  .hero .role {
+    max-width: 21ch;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero svg {
+    transition: none;
+  }
+  .hero figure:hover svg {
+    transform: none;
+  }
+}
