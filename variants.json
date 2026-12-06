@@ -52,6 +52,16 @@
       "attempts": 1
     },
     {
+      "id": "gpt-6.2-sol",
+      "label": "GPT-6.2 Sol",
+      "tool": "Codex CLI",
+      "toolVersion": "0.174.0",
+      "modelId": "gpt-6.2-sol",
+      "generatedAt": "2026-12-05",
+      "specVersion": "2026-10-14",
+      "attempts": 1
+    },
+    {
       "id": "claude-sonnet-5",
       "label": "Claude Sonnet 5",
       "tool": "Claude Code",
