@@ -1,5 +1,5 @@
 {
-  "default": "claude-fable-5.1",
+  "default": "gpt-6.3-astra",
   "variants": [
     {
       "id": "claude-fable-5.1",
