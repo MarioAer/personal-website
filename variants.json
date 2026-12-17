@@ -100,6 +100,16 @@
       "generatedAt": "2026-12-05",
       "specVersion": "2026-10-14",
       "attempts": 1
+    },
+    {
+      "id": "gpt-6.3-astra",
+      "label": "GPT-6.3 Astra",
+      "tool": "Codex CLI",
+      "toolVersion": "0.177.4",
+      "modelId": "gpt-6.3-astra",
+      "generatedAt": "2026-12-17",
+      "specVersion": "2026-10-14",
+      "attempts": 1
     }
   ],
   "contact": {
