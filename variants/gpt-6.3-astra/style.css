@@ -1,0 +1,142 @@
+/* One continuous line knots Mario’s three disciplines together, separates into studies and traces his career. */
+@font-face {
+  font-family: Bricolage;
+  src: url(./bricolage.woff2) format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f8f7f2, #151512);
+  --ink: light-dark(#191915, #f8f7f2);
+  --soft: light-dark(#52524a, #c2c2b9);
+  --signal: light-dark(#f03b12, #ff6038);
+  --line: color-mix(in srgb, var(--ink) 25%, transparent);
+  --display: Bricolage, sans-serif;
+  scroll-padding-top: 80px;
+  scrollbar-color: var(--soft) var(--paper);
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box }
+::selection { background: var(--ink); color: var(--paper) }
+body {
+  margin: auto;
+  max-width: 1680px;
+  padding: var(--shell-height, 56px) 6vw 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.48 "Helvetica Neue", Arial, sans-serif;
+}
+h1,h2,h3,p,figure,dl,dd { margin: 0 }
+h1,h2,h3,strong { font-family: var(--display); line-height: 1; letter-spacing: -.04em }
+h1 { font-size: clamp(104px,12.8vw,218px); line-height: .81; letter-spacing: -.025em; font-weight: 800; margin-left: -.05em }
+h2 { font-size: clamp(52px,6vw,96px); margin-bottom: .65em }
+h3 { font-size: clamp(24px,2.1vw,36px); font-weight: 650; text-wrap: balance }
+p,dd,li { color: var(--soft); max-width: 67ch }
+header {
+  display: grid;
+  grid-template-columns: 44% 56%;
+  align-items: center;
+  padding-top: clamp(42px,4vw,68px);
+  position: relative;
+}
+.intro { z-index: 1 }
+.location { display:flex; align-items:center; gap:7px; margin: 26px 0 32px; font-size: 16px; color: var(--ink) }
+svg { width: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.location svg { color: var(--signal) }
+.role { font: 600 clamp(26px,2.45vw,42px)/1.04 var(--display); letter-spacing: -.035em; max-width: 21ch; color: var(--ink); text-wrap: balance }
+.focus { margin-top: 14px; font-size: clamp(17px,1.4vw,23px); line-height: 1.38; max-width: 43ch }
+figure { position:relative; align-self:stretch; min-height: min(44vw,740px) }
+canvas { display:block; color: var(--signal) }
+figure canvas { position:absolute; width:110%; left:-5%; top:-5%; height:110% }
+button {
+  position:absolute; right:0; bottom:0; border:1px solid var(--line); color:inherit;
+  background:var(--paper); border-radius:50%; width:48px; height:48px; cursor:pointer;
+  display:grid; place-items:center; font-size:18px;
+}
+nav,footer { display:flex; align-items:center; gap: clamp(26px,4vw,72px); border-bottom: 1px solid; }
+nav { grid-column: 1/-1; padding: 30px 0; margin-top: 12px }
+a,summary { display:flex; align-items:center; gap:.7em; color:inherit; text-decoration:none; font-weight:500; cursor:pointer; width:fit-content }
+a::after {
+  content:""; width:.85em; height:.85em; background:currentColor;
+  clip-path:polygon(45% 0,55% 0,55% 80%,92% 43%,100% 51%,50% 100%,0 51%,8% 43%,45% 80%);
+}
+a:hover,summary:hover { text-decoration:underline; text-underline-offset:5px }
+a:hover::after,summary:hover::after { background:var(--signal) }
+button:hover { background:var(--ink); color:var(--paper) }
+:focus-visible { outline: 3px solid var(--signal); outline-offset:5px }
+section { padding:clamp(50px,6vw,108px) 0; border-bottom:1px solid }
+.fields,.study,#approach,.stop { display:grid; gap:4vw }
+.fields { grid-template-columns:repeat(3,1fr); align-items:start }
+article canvas { width:100px; height:90px; margin:0 0 18px -6px }
+article h3 { min-height:2em; font-size:clamp(28px,2.5vw,42px); max-width:17ch }
+article > p { margin:20px 0; min-height:6em }
+summary { list-style:none; padding:12px 0; border-top:1px solid var(--line); justify-content:space-between; width:100% }
+summary::-webkit-details-marker { display:none }
+summary::after { content:""; width:16px; height:16px; background:var(--signal); clip-path:polygon(44% 0,56% 0,56% 44%,100% 44%,100% 56%,56% 56%,56% 100%,44% 100%,44% 56%,0 56%,0 44%,44% 44%) }
+[open] summary::after { clip-path:inset(44% 0) }
+.outcome,dt { color:var(--ink); font-weight:600; margin-top:1em }
+ul { padding-left:1em }
+li { margin-bottom:.7em }
+li::marker { color:var(--signal) }
+dl { border-top:1px solid var(--line) }
+#approach { grid-template-columns: 1fr 1.6fr; align-items:start }
+#approach h2 { position:sticky; top:90px }
+.principle { padding:24px 0; border-bottom:1px solid var(--line) }
+.principle:first-child { padding-top:6px }
+.principle:last-child { border:0; padding-bottom:0 }
+.principle p,.stop div p { margin-top:10px }
+.career { font:500 clamp(24px,2.4vw,40px)/1.16 var(--display); letter-spacing:-.025em; max-width:55ch; color:inherit }
+.timeline { margin:60px 0 60px 7px }
+.stop { position:relative; grid-template-columns: 17% 1fr 1fr; padding:0 0 44px 28px; gap:3vw }
+.stop::before,.stop::after { content:""; position:absolute; top:9px; background:var(--signal) }
+.stop::before { width:1px; height:100% }
+.stop:last-child::before { display:none }
+.stop::after { left:-6px; width:13px; height:13px; border-radius:50% }
+.stop:not(:first-child)::after { border:2px solid var(--signal); background:var(--paper); box-sizing:border-box }
+.stop span { font-variant-numeric:tabular-nums }
+.study { grid-template-columns:1.4fr 1fr; padding-top:40px; border-top:1px solid var(--line) }
+.study p { margin-top:22px }
+strong { font-size:1.18em; color:var(--ink); letter-spacing:-.02em }
+footer { justify-content:space-between; padding:36px 0; border:0 }
+footer a::after { rotate:180deg }
+@media (prefers-reduced-motion:no-preference) {
+  html { scroll-behavior:smooth }
+  a::after,button { transition:transform .25s,background .25s,color .25s }
+  a:hover::after { transform:translateY(3px) }
+  button:hover { transform:rotate(-25deg) }
+}
+@media(max-width:960px) {
+  body { padding-inline:5vw; font-size:16px }
+  .fields { gap:3vw }
+  .stop { grid-template-columns:150px 1fr; gap:12px }
+  .stop > p { grid-column:2 }
+  #approach { grid-template-columns:1fr }
+  #approach h2 { position:static }
+}
+@media(max-width:740px) {
+  header { display:flex; flex-direction:column; align-items:stretch; padding-top:36px }
+  .intro { display:grid; grid-template-columns: 1fr }
+  h1 { font-size:clamp(88px,24vw,135px) }
+  .location { font-size:14px; margin:16px 0 22px }
+  .role { font-size:25px; max-width:24ch }
+  .focus { font-size:16px; margin-top:10px }
+  figure { min-height:0; height:clamp(206px,60vw,330px); margin:24px 0 0 }
+  figure canvas { width:100%; left:0 }
+  button { width:42px; height:42px; font-size:16px }
+  nav { justify-content:space-between; gap:0; font-size:14px; margin:0; padding:22px 0 }
+  a { gap:5px }
+  .fields,.study,.stop { grid-template-columns:1fr }
+  .fields { gap:22px }
+  article { position:relative }
+  article canvas { position:absolute; width:54px; height:54px; margin:0; top:-3px; right:0 }
+  article h3 { max-width:calc(100% - 58px); font-size:25px; min-height:50px; display:flex; align-items:center; text-wrap:pretty }
+  article > p { margin:8px 0; min-height:0 }
+  summary { padding:10px 0; font-size:15px }
+  .stop > p { grid-column:auto }
+  .stop { gap:10px; padding-left:22px }
+  .study { gap:34px }
+  .timeline { margin:36px 0 0 7px }
+  section { padding:36px 0 }
+}
