@@ -14,11 +14,11 @@
     "lint": "biome lint"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "@playwright/test": "1.65.1",
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.0",
     "@types/css-tree": "3.2.0",
-    "@types/node": "^24.19.4",
-    "acorn": "8.19.0",
+    "@types/node": "^24.19.5",
+    "acorn": "8.19.2",
     "css-tree": "3.2.1",
     "parse5": "8.1.1",
     "typescript": "^7.0.2"
