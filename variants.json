@@ -52,6 +52,16 @@
       "attempts": 1
     },
     {
+      "id": "claude-opus-5.6",
+      "label": "Claude Opus 5.6",
+      "tool": "Claude Code",
+      "toolVersion": "2.1.357",
+      "modelId": "claude-opus-5-6",
+      "generatedAt": "2026-12-23",
+      "specVersion": "2026-10-14",
+      "attempts": 1
+    },
+    {
       "id": "claude-opus-5",
       "label": "Claude Opus 5",
       "tool": "Claude Code",
